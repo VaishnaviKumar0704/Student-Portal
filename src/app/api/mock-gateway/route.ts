@@ -1,10 +1,10 @@
-import { PaymentPurpose, PaymentStatus, UserRole } from "@prisma/client";
+import { UserRole } from "@prisma/client";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getMockPaymentSecret, signPaymentCallback } from "@/lib/reexam-payment";
-import { buildOwnPaymentWhere } from "@/lib/reexam-queries";
+import { buildOwnPendingPaymentWhere } from "@/lib/reexam-queries";
 
 const gatewayRequestSchema = z.object({
   paymentId: z.string().min(1).max(64),
@@ -26,11 +26,7 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: "Invalid mock gateway request." }, { status: 400 });
 
   const payment = await prisma.payment.findFirst({
-    where: {
-      ...buildOwnPaymentWhere(parsed.data.paymentId, user.student.id),
-      purpose: PaymentPurpose.REEXAM,
-      status: PaymentStatus.PENDING,
-    },
+    where: buildOwnPendingPaymentWhere(parsed.data.paymentId, user.student.id),
     select: { id: true },
   });
   if (!payment) return NextResponse.json({ error: "This payment is no longer available." }, { status: 409 });

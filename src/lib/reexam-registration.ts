@@ -15,6 +15,14 @@ export function canRetryReexamPayment(status: ReexamRegistrationState) {
   return status === "PAYMENT_FAILED";
 }
 
+export function canContinueReexamPayment(status: ReexamRegistrationState) {
+  return status === "PENDING";
+}
+
+export function canCancelReexamRegistration(status: ReexamRegistrationState, hasPaidPayment = false) {
+  return status === "PENDING" && !hasPaidPayment;
+}
+
 export function reexamRegistrationLabel(status: ReexamRegistrationState | undefined) {
   switch (status) {
     case "PENDING": return "Pending payment";

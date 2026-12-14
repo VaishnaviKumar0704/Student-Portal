@@ -3,6 +3,7 @@ import { getStudentFailedCourses } from "@/lib/student-data";
 import { REEXAM_FEE_PER_COURSE_CENTS } from "@/lib/reexam-payment";
 import { canRetryReexamPayment, planReexamRegistration, reexamRegistrationLabel, type ReexamRegistrationState } from "@/lib/reexam-registration";
 import { RetryReexamPaymentButton } from "@/components/retry-reexam-payment-button";
+import { PendingReexamActions } from "@/components/pending-reexam-actions";
 
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
@@ -56,6 +57,9 @@ export default async function StudentReexamPage() {
                       <p className="mt-2 text-xs font-medium text-slate-500">Status: {reexamRegistrationLabel(registrationStatus)}</p>
                       {existingRegistration && registrationStatus && canRetryReexamPayment(registrationStatus) && (
                         <RetryReexamPaymentButton registrationId={existingRegistration.id} />
+                      )}
+                      {existingRegistration && registrationStatus === "PENDING" && (
+                        <PendingReexamActions registrationId={existingRegistration.id} />
                       )}
                     </div>
                   </li>

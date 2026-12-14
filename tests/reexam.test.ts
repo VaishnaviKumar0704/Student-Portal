@@ -9,6 +9,8 @@ import {
 } from "@/lib/reexam-payment";
 import { buildOwnReceiptWhere } from "@/lib/reexam-queries";
 import { buildPendingReexamPaymentData, canRetryReexamPayment, planReexamRegistration, reexamRegistrationLabel } from "@/lib/reexam-registration";
+import { canCancelReexamRegistration, canContinueReexamPayment } from "@/lib/reexam-registration";
+import { buildOwnPendingRegistrationWhere, buildOwnRegistrationWhere, buildPendingPaymentForRegistrationWhere } from "@/lib/reexam-queries";
 
 const secret = "test-only-secret-with-at-least-32-characters";
 
@@ -77,5 +79,42 @@ describe("re-exam registration retry and duplicate rules", () => {
     assert.equal(planReexamRegistration("CONFIRMED"), "BLOCK");
     assert.equal(canRetryReexamPayment("CONFIRMED"), false);
     assert.equal(reexamRegistrationLabel("CONFIRMED"), "Registered");
+  });
+});
+
+describe("pending re-exam actions", () => {
+  it("continues only through the student's existing pending payment", () => {
+    const registrationWhere = buildOwnRegistrationWhere("registration-a", "student-a");
+    const paymentWhere = buildPendingPaymentForRegistrationWhere("registration-a", "student-a");
+    assert.equal(canContinueReexamPayment("PENDING"), true);
+    assert.equal(registrationWhere.studentId, "student-a");
+    assert.equal(paymentWhere.studentId, "student-a");
+    assert.equal(paymentWhere.status, "PENDING");
+    assert.deepEqual(paymentWhere.registrations, {
+      some: { id: "registration-a", studentId: "student-a", status: "PENDING" },
+    });
+  });
+
+  it("allows cancel only while the registration is pending", () => {
+    const where = buildOwnPendingRegistrationWhere("registration-a", "student-a");
+    assert.equal(canCancelReexamRegistration("PENDING"), true);
+    assert.equal(where.studentId, "student-a");
+    assert.equal(where.status, "PENDING");
+    assert.equal(reexamRegistrationLabel("CANCELLED"), "Available");
+  });
+
+  it("scopes both continue and cancel to the session student, not another student's registration", () => {
+    const continueWhere = buildPendingPaymentForRegistrationWhere("registration-b", "student-a");
+    const cancelWhere = buildOwnPendingRegistrationWhere("registration-b", "student-a");
+    assert.equal(continueWhere.studentId, "student-a");
+    assert.equal(cancelWhere.studentId, "student-a");
+    assert.notEqual(continueWhere.studentId, "student-b");
+    assert.notEqual(cancelWhere.studentId, "student-b");
+  });
+
+  it("does not allow cancelling a paid and confirmed registration", () => {
+    assert.equal(canCancelReexamRegistration("CONFIRMED"), false);
+    assert.equal(canCancelReexamRegistration("REGISTERED"), false);
+    assert.equal(canCancelReexamRegistration("PENDING", true), false);
   });
 });

@@ -38,6 +38,7 @@ export async function POST(request: Request) {
           purpose: PaymentPurpose.REEXAM,
           status: PaymentStatus.PENDING,
           callbackTokenHash: null,
+          registrations: { some: { status: ReexamStatus.PENDING } },
         },
         data: {
           status: outcome,

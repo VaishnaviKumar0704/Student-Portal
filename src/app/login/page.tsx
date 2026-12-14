@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { getCurrentUser } from "@/lib/auth";
 import { LoginForm } from "./login-form";
 
-export default async function LoginPage() {
+async function LoginContent() {
   const user = await getCurrentUser();
   if (user) redirect(user.role === "ADMIN" ? "/admin" : "/student");
 
@@ -15,5 +16,13 @@ export default async function LoginPage() {
         <div className="mt-8"><LoginForm /></div>
       </section>
     </main>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<main className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500">Loading sign-in…</main>}>
+      <LoginContent />
+    </Suspense>
   );
 }

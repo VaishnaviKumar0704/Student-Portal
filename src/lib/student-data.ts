@@ -1,0 +1,126 @@
+import { ResultStatus } from "@prisma/client";
+import { redirect } from "next/navigation";
+import { prisma } from "@/lib/prisma";
+import { requireRole } from "@/lib/rbac";
+import { buildStudentResultsWhere, isOwnProgrammeFilter } from "@/lib/student-queries";
+
+async function getSessionStudent() {
+  const user = await requireRole("STUDENT");
+  if (!user.student) redirect("/login");
+  return prisma.student.findUniqueOrThrow({
+    where: { id: user.student.id },
+    include: { programme: true, user: { select: { email: true } } },
+  });
+}
+
+function currentTermName(terms: { name: string; startsAt: Date | null; endsAt: Date | null }[], now = new Date()) {
+  const term = terms.find((candidate) => candidate.startsAt && candidate.startsAt <= now && (!candidate.endsAt || candidate.endsAt >= now));
+  return term?.name ?? "Not set";
+}
+
+export async function getStudentDashboardData() {
+  const student = await getSessionStudent();
+  const now = new Date();
+  const [terms, notices, pendingReexams] = await Promise.all([
+    prisma.term.findMany({ where: { programmeId: student.programmeId }, orderBy: { sequence: "asc" } }),
+    prisma.notice.findMany({
+      where: { publishedAt: { lte: now }, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
+      orderBy: { publishedAt: "desc" },
+      take: 3,
+      select: { id: true, title: true, body: true, publishedAt: true },
+    }),
+    prisma.reexamRegistration.count({ where: { studentId: student.id, status: "REGISTERED" } }),
+  ]);
+
+  return {
+    student,
+    currentTerm: currentTermName(terms, now),
+    notices,
+    pendingReexams,
+  };
+}
+
+export async function getStudentProfileData() {
+  const student = await getSessionStudent();
+  const terms = await prisma.term.findMany({
+    where: { programmeId: student.programmeId },
+    orderBy: { sequence: "asc" },
+    select: { name: true, startsAt: true, endsAt: true },
+  });
+  return { student, currentTerm: currentTermName(terms) };
+}
+
+export async function getStudentNotices() {
+  await getSessionStudent();
+  const now = new Date();
+  return prisma.notice.findMany({
+    where: { publishedAt: { lte: now }, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
+    orderBy: { publishedAt: "desc" },
+    select: { id: true, title: true, body: true, publishedAt: true },
+  });
+}
+
+function gradePoints(grade: string, status: ResultStatus) {
+  if (status === ResultStatus.FAIL) return 0;
+  const normalized = grade.trim().toUpperCase();
+  const points: Record<string, number> = {
+    "A+": 4, A: 4, "A-": 3.7,
+    "B+": 3.3, B: 3, "B-": 2.7,
+    "C+": 2.3, C: 2, "C-": 1.7,
+    "D+": 1.3, D: 1, "D-": 0.7,
+    F: 0,
+  };
+  return points[normalized] ?? 0;
+}
+
+function calculateGpa(results: { grade: string; status: ResultStatus; course: { credits: number } }[]) {
+  const credits = results.reduce((total, result) => total + result.course.credits, 0);
+  if (credits === 0) return null;
+  const weightedPoints = results.reduce(
+    (total, result) => total + gradePoints(result.grade, result.status) * result.course.credits,
+    0,
+  );
+  return Number((weightedPoints / credits).toFixed(2));
+}
+
+export async function getStudentResults(searchParams: Record<string, string | string[] | undefined>) {
+  const student = await getSessionStudent();
+  const terms = await prisma.term.findMany({
+    where: { programmeId: student.programmeId },
+    orderBy: { sequence: "asc" },
+    select: { id: true, name: true, sequence: true },
+  });
+  const termFilter = typeof searchParams.term === "string" ? searchParams.term : undefined;
+  const requestedSequence = termFilter && /^\d+$/.test(termFilter) ? Number(termFilter) : undefined;
+  const selectedTerm = termFilter === "all"
+    ? undefined
+    : requestedSequence === undefined
+      ? terms.at(-1)
+      : terms.find((term) => term.sequence === requestedSequence);
+  const termFilterIsInvalid = termFilter !== undefined && termFilter !== "all" && !selectedTerm;
+  const programmeFilter = typeof searchParams.programme === "string" ? searchParams.programme : undefined;
+  const programmeFilterIsAllowed = isOwnProgrammeFilter(programmeFilter, student.programmeId);
+
+  const allResults = programmeFilterIsAllowed
+    ? await prisma.result.findMany({
+      where: buildStudentResultsWhere(student.id, student.programmeId),
+      include: { course: { select: { code: true, title: true, credits: true } }, term: { select: { id: true, name: true, sequence: true } } },
+      orderBy: [{ term: { sequence: "asc" } }, { course: { code: "asc" } }],
+    })
+    : [];
+  const visibleResults = selectedTerm
+    ? allResults.filter((result) => result.term.id === selectedTerm.id)
+    : termFilterIsInvalid || !programmeFilterIsAllowed ? [] : allResults;
+
+  return {
+    student,
+    terms,
+    selectedTerm,
+    selectedTermValue: selectedTerm ? String(selectedTerm.sequence) : "all",
+    selectedProgramme: programmeFilter === student.programmeId ? student.programmeId : "all",
+    results: visibleResults,
+    sgpa: selectedTerm ? calculateGpa(allResults.filter((result) => result.term.id === selectedTerm.id)) : null,
+    cgpa: calculateGpa(allResults),
+    hasResults: allResults.length > 0,
+  };
+}

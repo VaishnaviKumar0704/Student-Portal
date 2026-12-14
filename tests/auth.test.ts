@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import { NextRequest } from "next/server";
 import { assertRole, createRoleHandler } from "@/lib/authorization";
 import { clearLoginRateLimitsForTests, checkLoginRateLimit } from "@/lib/rate-limit";
+import { buildStudentResultsWhere, isOwnProgrammeFilter } from "@/lib/student-queries";
 import { proxy } from "../proxy";
 
 const student = { id: "student-1", role: "STUDENT" as const };
@@ -31,6 +32,18 @@ describe("protected page redirects", () => {
     const response = proxy(request);
     assert.equal(response.status, 307);
     assert.equal(response.headers.get("location"), "https://portal.test/login");
+  });
+});
+
+describe("student result privacy", () => {
+  it("keeps result queries scoped to the session student when a URL includes another student ID", () => {
+    const params = new URLSearchParams("studentId=student-b&programme=programme-b&term=2");
+    const where = buildStudentResultsWhere("student-a", "programme-a", "term-a-2");
+    assert.equal(params.get("studentId"), "student-b");
+    assert.equal(where.studentId, "student-a");
+    assert.equal(where.course?.programmeId, "programme-a");
+    assert.equal(where.termId, "term-a-2");
+    assert.equal(isOwnProgrammeFilter(params.get("programme") ?? undefined, "programme-a"), false);
   });
 });
 

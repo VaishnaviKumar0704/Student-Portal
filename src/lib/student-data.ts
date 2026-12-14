@@ -129,7 +129,11 @@ export async function getStudentResults(searchParams: Record<string, string | st
   const allResults = programmeFilterIsAllowed
     ? await prisma.result.findMany({
       where: buildStudentResultsWhere(student.id, student.programmeId),
-      include: { course: { select: { code: true, title: true, credits: true } }, term: { select: { id: true, name: true, sequence: true } } },
+      include: {
+        course: { select: { code: true, title: true, credits: true } },
+        term: { select: { id: true, name: true, sequence: true } },
+        academicApplications: { where: { studentId: student.id }, include: { payments: { orderBy: { createdAt: "desc" }, take: 1, select: { id: true, status: true } } } },
+      },
       orderBy: [{ term: { sequence: "asc" } }, { course: { code: "asc" } }],
     })
     : [];

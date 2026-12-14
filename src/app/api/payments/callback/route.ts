@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { PaymentPurpose, PaymentStatus, ReexamStatus } from "@prisma/client";
+import { AcademicApplicationStatus, PaymentPurpose, PaymentStatus, ReexamStatus } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -35,10 +35,12 @@ export async function POST(request: Request) {
       const updated = await tx.payment.updateMany({
         where: {
           id: claims.paymentId,
-          purpose: PaymentPurpose.REEXAM,
           status: PaymentStatus.PENDING,
           callbackTokenHash: null,
-          registrations: { some: { status: ReexamStatus.PENDING } },
+          OR: [
+            { purpose: PaymentPurpose.REEXAM, registrations: { some: { status: ReexamStatus.PENDING } } },
+            { purpose: PaymentPurpose.ACADEMIC_REQUEST, academicApplications: { some: { status: AcademicApplicationStatus.PENDING_PAYMENT } } },
+          ],
         },
         data: {
           status: outcome,
@@ -52,6 +54,10 @@ export async function POST(request: Request) {
       await tx.reexamRegistration.updateMany({
         where: { payments: { some: { id: claims.paymentId } }, status: ReexamStatus.PENDING },
         data: { status: claims.outcome === "PAID" ? ReexamStatus.CONFIRMED : ReexamStatus.PAYMENT_FAILED },
+      });
+      await tx.academicApplication.updateMany({
+        where: { payments: { some: { id: claims.paymentId } }, status: AcademicApplicationStatus.PENDING_PAYMENT },
+        data: { status: claims.outcome === "PAID" ? AcademicApplicationStatus.SUBMITTED : AcademicApplicationStatus.PENDING_PAYMENT },
       });
       return true;
     }),

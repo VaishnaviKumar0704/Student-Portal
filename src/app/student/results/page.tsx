@@ -1,4 +1,6 @@
 import { getStudentResults } from "@/lib/student-data";
+import Link from "next/link";
+import { AcademicApplicationActions } from "@/components/academic-application-actions";
 
 type ResultsPageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -52,6 +54,7 @@ export default async function StudentResultsPage({ searchParams }: ResultsPagePr
           <p className="mt-2 text-3xl font-semibold">{data.cgpa?.toFixed(2) ?? "—"}</p>
         </div>
       </section>
+      {data.selectedTerm && <Link href={`/api/student/results/pdf?term=${data.selectedTerm.sequence}`} className="mt-5 inline-flex rounded-lg border border-indigo-200 bg-white px-4 py-2.5 text-sm font-semibold text-indigo-800 hover:bg-indigo-50">Download result PDF</Link>}
 
       {!data.hasResults ? (
         <div className="mt-7 rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
@@ -77,6 +80,7 @@ export default async function StudentResultsPage({ searchParams }: ResultsPagePr
                   <th scope="col" className="px-5 py-3">Marks</th>
                   <th scope="col" className="px-5 py-3">Grade</th>
                   <th scope="col" className="px-5 py-3">Result status</th>
+                  <th scope="col" className="px-5 py-3">Answer script services</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -90,6 +94,7 @@ export default async function StudentResultsPage({ searchParams }: ResultsPagePr
                     <td className="px-5 py-4 tabular-nums text-slate-700">{result.score.toFixed(2)}</td>
                     <td className="px-5 py-4 font-semibold text-slate-900">{result.grade}</td>
                     <td className="px-5 py-4 text-slate-700">{statusLabel(result.status)}</td>
+                    <td className="px-5 py-4"><AcademicApplicationActions resultId={result.id} applications={result.academicApplications.map((application) => ({ type: application.type, status: application.status, payments: application.payments.map((payment) => ({ id: payment.id, status: payment.status })) }))}/></td>
                   </tr>
                 ))}
               </tbody>

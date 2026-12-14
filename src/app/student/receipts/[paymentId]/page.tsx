@@ -40,7 +40,7 @@ export default async function StudentReceiptPage({ params }: ReceiptPageProps) {
           </div>
         </dl>
 
-        <h2 className="mt-6 font-semibold">Registered courses</h2>
+        <h2 className="mt-6 font-semibold">Paid items</h2>
         <ul className="mt-3 divide-y divide-slate-100 rounded-xl border border-slate-200 px-4">
           {payment.registrations.map((registration) => (
             <li key={registration.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm">
@@ -48,8 +48,14 @@ export default async function StudentReceiptPage({ params }: ReceiptPageProps) {
               <span className="text-slate-600">{registration.term.name} · {registration.status}</span>
             </li>
           ))}
+          {payment.academicApplications.map((application) => (
+            <li key={application.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm">
+              <span className="font-medium">{application.type === "PHOTOCOPY" ? "Photocopy" : "Revaluation"} · {application.course.code} · {application.course.title}</span>
+              <span className="text-slate-600">{application.term.name} · {application.status.replaceAll("_", " ")}</span>
+            </li>
+          ))}
         </ul>
-        <Link href="/student/reexams" className="mt-7 inline-block text-sm font-medium text-indigo-700 hover:text-indigo-900">Back to re-examination registrations</Link>
+        <Link href={payment.purpose === "ACADEMIC_REQUEST" ? "/student/results" : "/student/reexams"} className="mt-7 inline-block text-sm font-medium text-indigo-700 hover:text-indigo-900">Back to your portal</Link>
       </div>
     </main>
   );

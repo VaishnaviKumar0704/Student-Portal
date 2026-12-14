@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { Suspense } from "react";
 import { getCurrentUser } from "@/lib/auth";
 import { LoginForm } from "./login-form";
@@ -14,6 +15,7 @@ async function LoginContent() {
         <h1 className="mt-3 text-3xl font-semibold tracking-tight">Student portal</h1>
         <p className="mt-2 text-sm text-slate-600">Sign in with your student ID or administrator email.</p>
         <div className="mt-8"><LoginForm /></div>
+        <Link href="/forgot-password" className="mt-5 inline-block text-sm font-medium text-indigo-700 hover:text-indigo-900">Forgot password?</Link>
       </section>
     </main>
   );

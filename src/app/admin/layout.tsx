@@ -15,6 +15,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
               <Link href="/admin/results" className="text-slate-700 hover:text-indigo-700">Results</Link>
               <Link href="/admin/notices" className="text-slate-700 hover:text-indigo-700">Notices</Link>
               <Link href="/admin/tickets" className="text-slate-700 hover:text-indigo-700">Tickets</Link>
+              <Link href="/admin/applications" className="text-slate-700 hover:text-indigo-700">Applications</Link>
               <Link href="/admin/audit" className="text-slate-700 hover:text-indigo-700">Audit log</Link>
             </nav>
             <LogoutButton />

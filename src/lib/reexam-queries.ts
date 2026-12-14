@@ -1,10 +1,9 @@
-import { PaymentPurpose, PaymentStatus, ReexamStatus, type Prisma } from "@prisma/client";
+import { AcademicApplicationStatus, PaymentPurpose, PaymentStatus, ReexamStatus, type Prisma } from "@prisma/client";
 
 export function buildOwnPaymentWhere(paymentIdFromRoute: string, studentIdFromSession: string): Prisma.PaymentWhereInput {
   return {
     id: paymentIdFromRoute,
     studentId: studentIdFromSession,
-    purpose: PaymentPurpose.REEXAM,
   };
 }
 
@@ -36,7 +35,10 @@ export function buildOwnPendingPaymentWhere(paymentIdFromRoute: string, studentI
   return {
     ...buildOwnPaymentWhere(paymentIdFromRoute, studentIdFromSession),
     status: PaymentStatus.PENDING,
-    registrations: { some: { studentId: studentIdFromSession, status: ReexamStatus.PENDING } },
+    OR: [
+      { purpose: PaymentPurpose.REEXAM, registrations: { some: { studentId: studentIdFromSession, status: ReexamStatus.PENDING } } },
+      { purpose: PaymentPurpose.ACADEMIC_REQUEST, academicApplications: { some: { studentId: studentIdFromSession, status: AcademicApplicationStatus.PENDING_PAYMENT } } },
+    ],
   };
 }
 
@@ -45,7 +47,10 @@ export function buildOwnOpenMockPaymentWhere(paymentIdFromRoute: string, student
     ...buildOwnPaymentWhere(paymentIdFromRoute, studentIdFromSession),
     OR: [
       { status: { not: PaymentStatus.PENDING } },
-      { status: PaymentStatus.PENDING, registrations: { some: { studentId: studentIdFromSession, status: ReexamStatus.PENDING } } },
+      { status: PaymentStatus.PENDING, OR: [
+        { purpose: PaymentPurpose.REEXAM, registrations: { some: { studentId: studentIdFromSession, status: ReexamStatus.PENDING } } },
+        { purpose: PaymentPurpose.ACADEMIC_REQUEST, academicApplications: { some: { studentId: studentIdFromSession, status: AcademicApplicationStatus.PENDING_PAYMENT } } },
+      ] },
     ],
   };
 }

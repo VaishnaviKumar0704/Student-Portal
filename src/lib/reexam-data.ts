@@ -13,6 +13,7 @@ export async function getOwnMockPayment(paymentId: string) {
       registrations: {
         include: { course: { select: { code: true, title: true } }, term: { select: { name: true } } },
       },
+      academicApplications: { include: { course: { select: { code: true, title: true } }, term: { select: { name: true } } } },
     },
   });
   if (!payment) notFound();
@@ -28,6 +29,7 @@ export async function getOwnPaidReceipt(paymentId: string) {
       registrations: {
         include: { course: { select: { code: true, title: true } }, term: { select: { name: true } } },
       },
+      academicApplications: { include: { course: { select: { code: true, title: true } }, term: { select: { name: true } } } },
     },
   });
   if (!payment || payment.status !== PaymentStatus.PAID) notFound();

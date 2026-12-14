@@ -1,0 +1,59 @@
+import { notFound, redirect } from "next/navigation";
+import { Suspense } from "react";
+import Link from "next/link";
+import { MockGatewayActions } from "@/components/mock-gateway-actions";
+import { getOwnMockPayment } from "@/lib/reexam-data";
+import { PaymentStatus } from "@prisma/client";
+
+type MockPaymentPageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+
+async function MockPaymentContent({ searchParams }: MockPaymentPageProps) {
+  const params = await searchParams;
+  const paymentId = typeof params.paymentId === "string" ? params.paymentId : "";
+  if (!paymentId) notFound();
+  const payment = await getOwnMockPayment(paymentId);
+  if (payment.status === PaymentStatus.PAID) redirect(`/student/receipts/${payment.id}`);
+
+  return (
+    <main className="mx-auto max-w-3xl px-5 py-10 sm:px-8 sm:py-14">
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <p className="text-sm font-semibold uppercase tracking-[0.14em] text-indigo-700">Northfield University · Mock Gateway</p>
+        <h1 className="mt-3 text-3xl font-semibold tracking-tight">Review payment</h1>
+        <p className="mt-2 text-sm text-slate-600">Confirm the re-examination courses attached to this payment.</p>
+
+        <div className="mt-7 rounded-xl bg-slate-50 p-5">
+          <p className="text-sm text-slate-500">Amount due</p>
+          <p className="mt-1 text-3xl font-semibold">{money.format(Number(payment.amount))}</p>
+        </div>
+
+        <h2 className="mt-7 font-semibold">Courses</h2>
+        <ul className="mt-3 divide-y divide-slate-100 rounded-xl border border-slate-200 px-4">
+          {payment.registrations.map((registration) => (
+            <li key={registration.id} className="flex flex-wrap justify-between gap-2 py-3 text-sm">
+              <span className="font-medium">{registration.course.code} · {registration.course.title}</span>
+              <span className="text-slate-600">{registration.term.name}</span>
+            </li>
+          ))}
+        </ul>
+
+        {payment.status === PaymentStatus.PENDING ? (
+          <MockGatewayActions paymentId={payment.id} />
+        ) : (
+          <div className="mt-6 rounded-lg bg-rose-50 p-4 text-sm text-rose-900">
+            This payment was marked {payment.status.toLowerCase()}. Its registration status has been updated.
+            <div><Link href="/student/reexams" className="mt-3 inline-block font-medium underline">Back to re-examination registration</Link></div>
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}
+
+export default function MockPaymentPage(props: MockPaymentPageProps) {
+  return (
+    <Suspense fallback={<main className="mx-auto max-w-3xl px-5 py-12 text-sm text-slate-500">Loading payment…</main>}>
+      <MockPaymentContent {...props} />
+    </Suspense>
+  );
+}

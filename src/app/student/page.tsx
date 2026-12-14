@@ -6,7 +6,7 @@ function formatDate(date: Date) {
 }
 
 export default async function StudentDashboardPage() {
-  const { student, currentTerm, notices, pendingReexams } = await getStudentDashboardData();
+  const { student, currentTerm, notices, pendingReexams, reexamRegistrations } = await getStudentDashboardData();
   const displayName = `${student.firstName} ${student.lastName}`;
 
   return (
@@ -68,11 +68,21 @@ export default async function StudentDashboardPage() {
           )}
         </section>
 
-        <Link href="/student/results" className="rounded-xl border border-amber-200 bg-amber-50 p-6 transition hover:border-amber-300">
+        <Link href="/student/reexams" className="rounded-xl border border-amber-200 bg-amber-50 p-6 transition hover:border-amber-300">
           <p className="text-sm font-medium text-amber-900">Pending re-exams</p>
           <p className="mt-3 text-4xl font-semibold tracking-tight text-amber-950">{pendingReexams}</p>
-          <p className="mt-2 text-sm text-amber-900">{pendingReexams === 1 ? "registration awaiting completion" : "registrations awaiting completion"}</p>
-          <span className="mt-5 inline-block text-sm font-medium text-amber-950">Review your academic record →</span>
+          <p className="mt-2 text-sm text-amber-900">{pendingReexams === 1 ? "registration awaiting payment" : "registrations awaiting payment"}</p>
+          {reexamRegistrations.length > 0 && (
+            <ul className="mt-4 space-y-2 border-t border-amber-200 pt-4 text-xs text-amber-950">
+              {reexamRegistrations.map((registration) => (
+                <li key={registration.id} className="flex justify-between gap-3">
+                  <span>{registration.course.code} · {registration.term.name}</span>
+                  <span className="font-semibold">{registration.status.replaceAll("_", " ")}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <span className="mt-5 inline-block text-sm font-medium text-amber-950">View registrations →</span>
         </Link>
       </div>
     </main>

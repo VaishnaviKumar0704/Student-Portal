@@ -1,4 +1,4 @@
-import { ResultStatus } from "@prisma/client";
+import { ReexamStatus, ResultStatus } from "@prisma/client";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/rbac";
@@ -21,7 +21,7 @@ function currentTermName(terms: { name: string; startsAt: Date | null; endsAt: D
 export async function getStudentDashboardData() {
   const student = await getSessionStudent();
   const now = new Date();
-  const [terms, notices, pendingReexams] = await Promise.all([
+  const [terms, notices, reexamRegistrations, pendingReexams] = await Promise.all([
     prisma.term.findMany({ where: { programmeId: student.programmeId }, orderBy: { sequence: "asc" } }),
     prisma.notice.findMany({
       where: { publishedAt: { lte: now }, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
@@ -29,7 +29,15 @@ export async function getStudentDashboardData() {
       take: 3,
       select: { id: true, title: true, body: true, publishedAt: true },
     }),
-    prisma.reexamRegistration.count({ where: { studentId: student.id, status: "REGISTERED" } }),
+    prisma.reexamRegistration.findMany({
+      where: { studentId: student.id },
+      orderBy: { registeredAt: "desc" },
+      take: 3,
+      include: { course: { select: { code: true, title: true } }, term: { select: { name: true } } },
+    }),
+    prisma.reexamRegistration.count({
+      where: { studentId: student.id, status: { in: [ReexamStatus.PENDING, ReexamStatus.REGISTERED] } },
+    }),
   ]);
 
   return {
@@ -37,7 +45,24 @@ export async function getStudentDashboardData() {
     currentTerm: currentTermName(terms, now),
     notices,
     pendingReexams,
+    reexamRegistrations,
   };
+}
+
+export async function getStudentFailedCourses() {
+  const student = await getSessionStudent();
+  return prisma.result.findMany({
+    where: { studentId: student.id, status: ResultStatus.FAIL },
+    include: {
+      course: { select: { code: true, title: true, credits: true } },
+      term: { select: { name: true, sequence: true } },
+      reexamRegistrations: {
+        where: { studentId: student.id },
+        select: { id: true, status: true },
+      },
+    },
+    orderBy: [{ term: { sequence: "asc" } }, { course: { code: "asc" } }],
+  });
 }
 
 export async function getStudentProfileData() {

@@ -23,6 +23,7 @@ async function StudentShell({ children }: { children: ReactNode }) {
             <Link href="/student" className="text-slate-700 hover:text-indigo-700">Dashboard</Link>
             <Link href="/student/profile" className="text-slate-700 hover:text-indigo-700">Profile</Link>
             <Link href="/student/results" className="text-slate-700 hover:text-indigo-700">Results</Link>
+            <Link href="/student/reexams" className="text-slate-700 hover:text-indigo-700">Re-exams</Link>
             <Link href="/student/notices" className="text-slate-700 hover:text-indigo-700">Notices</Link>
           </nav>
         </div>

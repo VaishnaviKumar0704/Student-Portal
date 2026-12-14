@@ -99,9 +99,10 @@ async function main() {
     const coursesByTerm = coursesByProgramme.get(student.programmeId)!;
     for (const term of terms) {
       for (const [courseIndex, course] of coursesByTerm[term.sequence - 1].entries()) {
-        const score = 60 + ((index * 7 + term.sequence * 9 + courseIndex * 5) % 41);
+        const seededFailure = index === 0 && term.sequence === 1 && (courseIndex === 0 || courseIndex === 2);
+        const score = seededFailure ? 42 + courseIndex : 60 + ((index * 7 + term.sequence * 9 + courseIndex * 5) % 41);
         const status = score >= 50 ? ResultStatus.PASS : ResultStatus.FAIL;
-        const grade = score >= 85 ? "A" : score >= 70 ? "B" : score >= 60 ? "C" : "D";
+        const grade = score < 50 ? "F" : score >= 85 ? "A" : score >= 70 ? "B" : score >= 60 ? "C" : "D";
         await prisma.result.upsert({
           where: { studentId_courseId_termId: { studentId: student.id, courseId: course.id, termId: term.id } },
           update: { score, grade, status, publishedAt: new Date("2026-06-01T00:00:00Z") },

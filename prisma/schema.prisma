@@ -19,12 +19,16 @@ enum ResultStatus {
 }
 
 enum ReexamStatus {
+  PENDING
+  CONFIRMED
+  PAYMENT_FAILED
   REGISTERED
   CANCELLED
 }
 
 enum PaymentStatus {
   PENDING
+  PAID
   SUCCEEDED
   FAILED
   REFUNDED
@@ -143,7 +147,7 @@ model ReexamRegistration {
   courseId     String
   termId       String
   resultId     String?
-  status       ReexamStatus @default(REGISTERED)
+  status       ReexamStatus @default(PENDING)
   registeredAt DateTime     @default(now())
   student      Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
   course       Course       @relation(fields: [courseId], references: [id], onDelete: Restrict)
@@ -155,19 +159,20 @@ model ReexamRegistration {
 }
 
 model Payment {
-  id                   String              @id @default(cuid())
-  studentId            String
-  reexamRegistrationId String?
-  purpose              PaymentPurpose      @default(OTHER)
-  amount               Decimal             @db.Decimal(10, 2)
-  currency             String              @default("USD")
-  status               PaymentStatus       @default(PENDING)
-  providerReference    String?             @unique
-  callbackTokenHash    String?
-  createdAt            DateTime            @default(now())
-  updatedAt            DateTime            @updatedAt
-  student              Student             @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  reexamRegistration   ReexamRegistration? @relation(fields: [reexamRegistrationId], references: [id], onDelete: SetNull)
+  id                String               @id @default(cuid())
+  studentId         String
+  purpose           PaymentPurpose       @default(OTHER)
+  amount            Decimal              @db.Decimal(10, 2)
+  currency          String               @default("USD")
+  status            PaymentStatus        @default(PENDING)
+  providerReference String?              @unique
+  receiptNumber     String?              @unique
+  callbackTokenHash String?
+  paidAt            DateTime?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+  student           Student              @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  registrations     ReexamRegistration[]
 
   @@index([studentId, status])
 }

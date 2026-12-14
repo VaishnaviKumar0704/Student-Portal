@@ -1,22 +1,16 @@
 import Link from "next/link";
 import { getStudentFailedCourses } from "@/lib/student-data";
 import { REEXAM_FEE_PER_COURSE_CENTS } from "@/lib/reexam-payment";
+import { canRetryReexamPayment, planReexamRegistration, reexamRegistrationLabel, type ReexamRegistrationState } from "@/lib/reexam-registration";
+import { RetryReexamPaymentButton } from "@/components/retry-reexam-payment-button";
 
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
-function statusLabel(status: string) {
-  switch (status) {
-    case "PENDING": return "Awaiting payment";
-    case "CONFIRMED": return "Confirmed";
-    case "PAYMENT_FAILED": return "Payment failed";
-    case "REGISTERED": return "Registered";
-    default: return status.replaceAll("_", " ").toLowerCase();
-  }
-}
-
 export default async function StudentReexamPage() {
   const failedCourses = await getStudentFailedCourses();
-  const availableCourses = failedCourses.filter((result) => result.reexamRegistrations.length === 0);
+  const availableCourses = failedCourses.filter((result) =>
+    planReexamRegistration(result.reexamRegistrations[0]?.status as ReexamRegistrationState | undefined) !== "BLOCK",
+  );
 
   return (
     <main className="mx-auto max-w-5xl px-5 py-9 sm:px-8 sm:py-12">
@@ -40,6 +34,8 @@ export default async function StudentReexamPage() {
             <ul className="divide-y divide-slate-100">
               {failedCourses.map((result) => {
                 const existingRegistration = result.reexamRegistrations[0];
+                const registrationStatus = existingRegistration?.status as ReexamRegistrationState | undefined;
+                const canSelect = planReexamRegistration(registrationStatus) !== "BLOCK";
                 return (
                   <li key={result.id} className="flex items-start gap-4 px-5 py-4">
                     <input
@@ -47,8 +43,8 @@ export default async function StudentReexamPage() {
                       type="checkbox"
                       name="resultIds"
                       value={result.id}
-                      disabled={Boolean(existingRegistration)}
-                      required={availableCourses.length > 0}
+                      disabled={!canSelect}
+                      required={canSelect && availableCourses.length > 0}
                       className="mt-1 size-4 rounded border-slate-300 accent-indigo-700 disabled:opacity-50"
                     />
                     <div className="min-w-0 flex-1">
@@ -57,8 +53,9 @@ export default async function StudentReexamPage() {
                         <span className="text-sm font-semibold text-red-700">{result.grade} · {result.score.toFixed(2)} marks</span>
                       </div>
                       <p className="mt-1 text-sm text-slate-600">{result.course.code} · {result.term.name}</p>
-                      {existingRegistration && (
-                        <p className="mt-2 text-xs font-medium text-slate-500">Registration status: {statusLabel(existingRegistration.status)}</p>
+                      <p className="mt-2 text-xs font-medium text-slate-500">Status: {reexamRegistrationLabel(registrationStatus)}</p>
+                      {existingRegistration && registrationStatus && canRetryReexamPayment(registrationStatus) && (
+                        <RetryReexamPaymentButton registrationId={existingRegistration.id} />
                       )}
                     </div>
                   </li>

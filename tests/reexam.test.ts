@@ -8,6 +8,7 @@ import {
   verifyPaymentCallback,
 } from "@/lib/reexam-payment";
 import { buildOwnReceiptWhere } from "@/lib/reexam-queries";
+import { buildPendingReexamPaymentData, canRetryReexamPayment, planReexamRegistration, reexamRegistrationLabel } from "@/lib/reexam-registration";
 
 const secret = "test-only-secret-with-at-least-32-characters";
 
@@ -58,5 +59,23 @@ describe("receipt ownership", () => {
     assert.equal(where.studentId, "student-a");
     assert.notEqual(where.studentId, "student-b");
     assert.equal(where.status, "PAID");
+  });
+});
+
+describe("re-exam registration retry and duplicate rules", () => {
+  it("reopens a failed registration and allows a fresh one-course payment retry", () => {
+    assert.equal(planReexamRegistration("PAYMENT_FAILED"), "REOPEN_FAILED");
+    assert.equal(canRetryReexamPayment("PAYMENT_FAILED"), true);
+    assert.equal(reexamRegistrationLabel("PAYMENT_FAILED"), "Payment failed");
+    const retryPayment = buildPendingReexamPaymentData("student-a", ["registration-a"], 1);
+    assert.equal(retryPayment.status, "PENDING");
+    assert.equal(retryPayment.amount, 25);
+    assert.deepEqual(retryPayment.registrations.connect, [{ id: "registration-a" }]);
+  });
+
+  it("blocks another registration after the original registration is paid", () => {
+    assert.equal(planReexamRegistration("CONFIRMED"), "BLOCK");
+    assert.equal(canRetryReexamPayment("CONFIRMED"), false);
+    assert.equal(reexamRegistrationLabel("CONFIRMED"), "Registered");
   });
 });

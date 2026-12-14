@@ -23,6 +23,11 @@ const noticeContent = [
 ] as const;
 
 async function main() {
+  const currentYear = new Date().getUTCFullYear();
+  const currentTermDates = {
+    startsAt: new Date(Date.UTC(currentYear, 0, 1)),
+    endsAt: new Date(Date.UTC(currentYear + 1, 11, 31, 23, 59, 59)),
+  };
   const adminHash = await bcrypt.hash(demoAdmin.password, 12);
   const studentHash = await bcrypt.hash(demoStudent.password, 12);
 
@@ -69,8 +74,8 @@ async function main() {
     for (let sequence = 1; sequence <= 3; sequence += 1) {
       const term = await prisma.term.upsert({
         where: { programmeId_sequence: { programmeId: programme.id, sequence } },
-        update: { name: `Term ${sequence}` },
-        create: { programmeId: programme.id, sequence, name: `Term ${sequence}` },
+        update: { name: `Term ${sequence}`, ...(sequence === 3 ? currentTermDates : {}) },
+        create: { programmeId: programme.id, sequence, name: `Term ${sequence}`, ...(sequence === 3 ? currentTermDates : {}) },
       });
       terms.push({ id: term.id, sequence });
       const courses = [];

@@ -14,16 +14,30 @@ async function getSessionStudent() {
   });
 }
 
-function currentTermName(terms: { name: string; startsAt: Date | null; endsAt: Date | null }[], now = new Date()) {
+export function resolveCurrentTermName(
+  terms: { name: string; startsAt: Date | null; endsAt: Date | null }[],
+  latestResultTermName: string | null,
+  now = new Date(),
+) {
   const term = terms.find((candidate) => candidate.startsAt && candidate.startsAt <= now && (!candidate.endsAt || candidate.endsAt >= now));
-  return term?.name ?? "Not set";
+  return term?.name ?? latestResultTermName ?? "Not set";
+}
+
+async function getLatestResultTermName(studentId: string, programmeId: string) {
+  const latestResult = await prisma.result.findFirst({
+    where: { studentId, publishedAt: { not: null }, term: { programmeId } },
+    orderBy: { term: { sequence: "desc" } },
+    select: { term: { select: { name: true } } },
+  });
+  return latestResult?.term.name ?? null;
 }
 
 export async function getStudentDashboardData() {
   const student = await getSessionStudent();
   const now = new Date();
-  const [terms, notices, reexamRegistrations, pendingReexams] = await Promise.all([
+  const [terms, latestResultTermName, notices, reexamRegistrations, pendingReexams] = await Promise.all([
     prisma.term.findMany({ where: { programmeId: student.programmeId }, orderBy: { sequence: "asc" } }),
+    getLatestResultTermName(student.id, student.programmeId),
     prisma.notice.findMany({
       where: { publishedAt: { lte: now }, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
       orderBy: { publishedAt: "desc" },
@@ -43,7 +57,7 @@ export async function getStudentDashboardData() {
 
   return {
     student,
-    currentTerm: currentTermName(terms, now),
+    currentTerm: resolveCurrentTermName(terms, latestResultTermName, now),
     notices,
     pendingReexams,
     reexamRegistrations,
@@ -68,12 +82,15 @@ export async function getStudentFailedCourses() {
 
 export async function getStudentProfileData() {
   const student = await getSessionStudent();
-  const terms = await prisma.term.findMany({
-    where: { programmeId: student.programmeId },
-    orderBy: { sequence: "asc" },
-    select: { name: true, startsAt: true, endsAt: true },
-  });
-  return { student, currentTerm: currentTermName(terms) };
+  const [terms, latestResultTermName] = await Promise.all([
+    prisma.term.findMany({
+      where: { programmeId: student.programmeId },
+      orderBy: { sequence: "asc" },
+      select: { name: true, startsAt: true, endsAt: true },
+    }),
+    getLatestResultTermName(student.id, student.programmeId),
+  ]);
+  return { student, currentTerm: resolveCurrentTermName(terms, latestResultTermName) };
 }
 
 export async function getStudentNotices() {

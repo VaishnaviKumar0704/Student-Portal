@@ -1,9 +1,18 @@
 import type { ReactNode } from "react";
+import { Suspense } from "react";
 import Link from "next/link";
 import { requireRole } from "@/lib/rbac";
 import { LogoutButton } from "@/components/logout-button";
 
-export default async function AdminLayout({ children }: { children: ReactNode }) {
+export default function AdminLayout({ children }: { children: ReactNode }) {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-slate-50" aria-label="Loading administration" />}>
+      <AdminShell>{children}</AdminShell>
+    </Suspense>
+  );
+}
+
+async function AdminShell({ children }: { children: ReactNode }) {
   await requireRole("ADMIN");
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">

@@ -156,8 +156,8 @@ async function main() {
 
   console.log("Northfield University demo logins");
   console.log(`Admin:   ${demoAdmin.email} / ${demoAdmin.password}`);
-  console.log(`Student: ${demoStudent.email} / ${demoStudent.password}`);
-  console.log("The student login is student 01 (NF-001); all 40 student accounts use the same demo password.");
+  console.log(`Student: NF-001 / ${demoStudent.password} (student01@northfield.edu)`);
+  console.log("All 40 student accounts use their NF-001 through NF-040 student ID and the same demo password.");
 }
 
 main()

@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/auth.test.ts tests/reexam.test.ts",
+    "test": "tsx --test tests/*.test.ts",
     "db:generate": "prisma generate",
     "db:seed": "prisma db seed"
   },

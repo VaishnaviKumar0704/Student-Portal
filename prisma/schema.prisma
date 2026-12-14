@@ -52,6 +52,14 @@ enum TicketPriority {
   HIGH
 }
 
+enum TicketCategory {
+  ACADEMIC
+  REGISTRATION
+  FINANCIAL
+  TECHNICAL
+  OTHER
+}
+
 model User {
   id            String        @id @default(cuid())
   email         String        @unique
@@ -64,6 +72,7 @@ model User {
   sessions      Session[]
   notices       Notice[]      @relation("NoticeAuthor")
   ticketReplies TicketReply[]
+  auditLogs     AuditLog[]
 }
 
 model Student {
@@ -199,12 +208,28 @@ model Ticket {
   description String
   status      TicketStatus   @default(OPEN)
   priority    TicketPriority @default(NORMAL)
+  category    TicketCategory @default(OTHER)
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
   student     Student        @relation(fields: [studentId], references: [id], onDelete: Cascade)
   replies     TicketReply[]
 
   @@index([studentId, status])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String
+  action     String
+  entityType String
+  entityId   String
+  metadata   Json?
+  createdAt  DateTime @default(now())
+  actor      User     @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([actorId, createdAt])
+  @@index([entityType, entityId])
+  @@index([createdAt])
 }
 
 model TicketReply {

@@ -1,11 +1,12 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { getStudentDashboardData } from "@/lib/student-data";
 
 function formatDate(date: Date) {
   return new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric" }).format(date);
 }
 
-export default async function StudentDashboardPage() {
+async function StudentDashboardContent() {
   const { student, currentTerm, notices, pendingReexams, reexamRegistrations } = await getStudentDashboardData();
   const displayName = `${student.firstName} ${student.lastName}`;
 
@@ -19,25 +20,25 @@ export default async function StudentDashboardPage() {
 
       <section aria-label="Profile summary" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <p className="text-sm text-slate-500">Student</p>
+          <p className="text-sm text-slate-600">Student</p>
           <p className="mt-2 font-semibold">{displayName}</p>
           <p className="mt-1 text-sm text-slate-600">{student.studentNumber}</p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <p className="text-sm text-slate-500">Programme</p>
+          <p className="text-sm text-slate-600">Programme</p>
           <p className="mt-2 font-semibold">{student.programme.name}</p>
           <p className="mt-1 text-sm text-slate-600">{student.programme.code}</p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <p className="text-sm text-slate-500">Enrollment year</p>
+          <p className="text-sm text-slate-600">Enrollment year</p>
           <p className="mt-2 font-semibold">{student.admissionYear}</p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <p className="text-sm text-slate-500">Email</p>
+          <p className="text-sm text-slate-600">Email</p>
           <p className="mt-2 break-words text-sm font-semibold">{student.user.email}</p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <p className="text-sm text-slate-500">Current term</p>
+          <p className="text-sm text-slate-600">Current term</p>
           <p className="mt-2 font-semibold">{currentTerm}</p>
         </div>
       </section>
@@ -59,7 +60,7 @@ export default async function StudentDashboardPage() {
                 <li key={notice.id} className="py-4 first:pt-0 last:pb-0">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <h3 className="font-medium">{notice.title}</h3>
-                    <time className="text-xs text-slate-500" dateTime={notice.publishedAt.toISOString()}>{formatDate(notice.publishedAt)}</time>
+                    <time className="text-xs text-slate-600" dateTime={notice.publishedAt.toISOString()}>{formatDate(notice.publishedAt)}</time>
                   </div>
                   <p className="mt-2 text-sm leading-6 text-slate-600">{notice.body}</p>
                 </li>
@@ -87,4 +88,8 @@ export default async function StudentDashboardPage() {
       </div>
     </main>
   );
+}
+
+export default function StudentDashboardPage() {
+  return <Suspense fallback={<main className="mx-auto max-w-6xl px-5 py-12 text-sm text-slate-600 sm:px-8">Loading your dashboard…</main>}><StudentDashboardContent/></Suspense>;
 }

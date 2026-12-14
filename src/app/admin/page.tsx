@@ -14,7 +14,7 @@ export default async function AdminPage() {
       <h1 className="mt-2 text-3xl font-semibold">Administration overview</h1>
       <p className="mt-2 text-slate-600">A clear view of student support and published academic records.</p>
       <div className="mt-8 grid gap-4 sm:grid-cols-3">
-        {[['Open tickets', openTickets], ['Published notices', notices], ['Published results', results]].map(([label, count]) => <section key={label} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><p className="text-sm text-slate-500">{label}</p><p className="mt-3 text-4xl font-semibold text-indigo-900">{count}</p></section>)}
+        {[['Open tickets', openTickets], ['Published notices', notices], ['Published results', results]].map(([label, count]) => <section key={label} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"><p className="text-sm text-slate-600">{label}</p><p className="mt-3 text-4xl font-semibold text-indigo-900">{count}</p></section>)}
       </div>
     </main>
   );

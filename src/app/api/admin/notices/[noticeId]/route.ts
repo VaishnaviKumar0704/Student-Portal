@@ -3,6 +3,7 @@ import { z } from "zod";
 import { withAdminRoute } from "@/lib/admin-api";
 import { writeAuditLog } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
+import { routeIdSchema } from "@/lib/input-validation";
 
 type NoticeRouteContext = { params: Promise<{ noticeId: string }> };
 const noticeSchema = z.object({
@@ -12,7 +13,10 @@ const noticeSchema = z.object({
 });
 
 export const PATCH = withAdminRoute(async (admin, request: Request, context: NoticeRouteContext) => {
-  const { noticeId } = await context.params;
+  const rawParams = await context.params;
+  const parsedId = routeIdSchema.safeParse(rawParams.noticeId);
+  if (!parsedId.success) return NextResponse.json({ error: "Notice not found." }, { status: 404 });
+  const noticeId = parsedId.data;
   let body: unknown;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid notice." }, { status: 400 }); }
   const parsed = noticeSchema.safeParse(body);
@@ -44,7 +48,10 @@ export const PATCH = withAdminRoute(async (admin, request: Request, context: Not
 
 export const DELETE = withAdminRoute(async (admin, _request: Request, context: NoticeRouteContext) => {
   void _request;
-  const { noticeId } = await context.params;
+  const rawParams = await context.params;
+  const parsedId = routeIdSchema.safeParse(rawParams.noticeId);
+  if (!parsedId.success) return NextResponse.json({ error: "Notice not found." }, { status: 404 });
+  const noticeId = parsedId.data;
   const existing = await prisma.notice.findUnique({ where: { id: noticeId }, select: { id: true, title: true, body: true, publishedAt: true } });
   if (!existing) return NextResponse.json({ error: "Notice not found." }, { status: 404 });
 

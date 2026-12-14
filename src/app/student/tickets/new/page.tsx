@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { NewTicketForm } from "@/components/new-ticket-form";
+import { requireRole } from "@/lib/rbac";
 
-export default function NewStudentTicketPage() {
+export default async function NewStudentTicketPage() {
+  await requireRole("STUDENT");
   return (
     <main className="mx-auto max-w-3xl px-5 py-9 sm:px-8 sm:py-12">
       <Link href="/student/tickets" className="text-sm font-medium text-indigo-700 hover:text-indigo-900">← My tickets</Link>

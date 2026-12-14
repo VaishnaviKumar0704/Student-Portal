@@ -6,11 +6,12 @@ import { prisma } from "@/lib/prisma";
 import { buildAdminTicketWhere } from "@/lib/ticket-queries";
 
 export const GET = withAdminRoute(async (_admin, request: Request) => {
-  const rawStatus = new URL(request.url).searchParams.get("status") ?? undefined;
-  const parsedStatus = rawStatus ? z.nativeEnum(TicketStatus).safeParse(rawStatus) : undefined;
-  if (parsedStatus && !parsedStatus.success) return NextResponse.json({ error: "Invalid ticket status." }, { status: 400 });
+  const statuses = new URL(request.url).searchParams.getAll("status");
+  const parsedStatus = z.array(z.nativeEnum(TicketStatus)).max(1).safeParse(statuses);
+  if (!parsedStatus.success) return NextResponse.json({ error: "Invalid ticket status." }, { status: 400 });
+  const status = parsedStatus.data[0];
   const tickets = await prisma.ticket.findMany({
-    where: buildAdminTicketWhere(parsedStatus?.success ? parsedStatus.data : undefined),
+    where: buildAdminTicketWhere(status),
     orderBy: { updatedAt: "desc" },
     include: { student: { select: { studentNumber: true, firstName: true, lastName: true } } },
   });

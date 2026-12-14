@@ -1,14 +1,18 @@
+import { withSafeApiErrors } from "@/lib/safe-api";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { checkRequestRateLimit } from "@/lib/rate-limit";
+import { checkRequestRateLimit, clientAddressForRateLimit } from "@/lib/rate-limit";
 import { completePasswordReset, isResetTokenActive } from "@/lib/password-reset";
 import { writeAuditLog } from "@/lib/audit";
+import { rejectCrossOriginRequest } from "@/lib/csrf";
 
 const confirmSchema = z.object({ token: z.string().min(1).max(256), password: z.string().max(128) });
 
-export async function POST(request: Request) {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+async function postHandler(request: Request) {
+  const csrfResponse = rejectCrossOriginRequest(request);
+  if (csrfResponse) return csrfResponse;
+  const ip = clientAddressForRateLimit(request);
   if (!checkRequestRateLimit(`password-reset-confirm:${ip}`).allowed) return NextResponse.json({ error: "This reset link is invalid or expired, or the password does not meet the requirements." }, { status: 400 });
   let body: unknown;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid reset request." }, { status: 400 }); }
@@ -30,3 +34,5 @@ export async function POST(request: Request) {
   if (result !== "SUCCESS") return NextResponse.json({ error: result === "WEAK_PASSWORD" ? "Use at least 12 characters with uppercase, lowercase, a number, and a symbol." : "This reset link is invalid or expired." }, { status: 400 });
   return NextResponse.json({ success: true });
 }
+
+export const POST = withSafeApiErrors(postHandler);

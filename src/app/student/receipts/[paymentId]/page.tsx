@@ -1,13 +1,16 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getOwnPaidReceipt } from "@/lib/reexam-data";
+import { routeIdSchema } from "@/lib/input-validation";
 
 type ReceiptPageProps = { params: Promise<{ paymentId: string }> };
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
 export default async function StudentReceiptPage({ params }: ReceiptPageProps) {
-  const { paymentId } = await params;
-  if (!paymentId) notFound();
+  const rawParams = await params;
+  const parsedParams = routeIdSchema.safeParse(rawParams.paymentId);
+  if (!parsedParams.success) notFound();
+  const paymentId = parsedParams.data;
   const payment = await getOwnPaidReceipt(paymentId);
 
   return (
@@ -23,19 +26,19 @@ export default async function StudentReceiptPage({ params }: ReceiptPageProps) {
 
         <dl className="grid gap-5 border-b border-slate-200 py-6 sm:grid-cols-2">
           <div>
-            <dt className="text-sm text-slate-500">Receipt number</dt>
+            <dt className="text-sm text-slate-600">Receipt number</dt>
             <dd className="mt-1 font-semibold">{payment.receiptNumber ?? "Unavailable"}</dd>
           </div>
           <div>
-            <dt className="text-sm text-slate-500">Payment date</dt>
+            <dt className="text-sm text-slate-600">Payment date</dt>
             <dd className="mt-1 font-semibold">{payment.paidAt ? new Intl.DateTimeFormat("en", { dateStyle: "long", timeStyle: "short" }).format(payment.paidAt) : "Unavailable"}</dd>
           </div>
           <div>
-            <dt className="text-sm text-slate-500">Amount paid</dt>
+            <dt className="text-sm text-slate-600">Amount paid</dt>
             <dd className="mt-1 text-xl font-semibold">{money.format(Number(payment.amount))}</dd>
           </div>
           <div>
-            <dt className="text-sm text-slate-500">Status</dt>
+            <dt className="text-sm text-slate-600">Status</dt>
             <dd className="mt-1 font-semibold">{payment.status}</dd>
           </div>
         </dl>

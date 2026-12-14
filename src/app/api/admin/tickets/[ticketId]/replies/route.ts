@@ -3,12 +3,16 @@ import { z } from "zod";
 import { withAdminRoute } from "@/lib/admin-api";
 import { writeAuditLog } from "@/lib/audit";
 import { prisma } from "@/lib/prisma";
+import { routeIdSchema } from "@/lib/input-validation";
 
 type TicketRouteContext = { params: Promise<{ ticketId: string }> };
 const replySchema = z.object({ message: z.string().trim().min(2).max(5000) });
 
 export const POST = withAdminRoute(async (admin, request: Request, context: TicketRouteContext) => {
-  const { ticketId } = await context.params;
+  const rawParams = await context.params;
+  const parsedId = routeIdSchema.safeParse(rawParams.ticketId);
+  if (!parsedId.success) return NextResponse.json({ error: "Ticket not found." }, { status: 404 });
+  const ticketId = parsedId.data;
   let body: unknown;
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid reply." }, { status: 400 }); }
   const parsed = replySchema.safeParse(body);

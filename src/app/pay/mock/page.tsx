@@ -4,14 +4,16 @@ import Link from "next/link";
 import { MockGatewayActions } from "@/components/mock-gateway-actions";
 import { getOwnMockPayment } from "@/lib/reexam-data";
 import { PaymentStatus } from "@prisma/client";
+import { paymentIdQuerySchema } from "@/lib/input-validation";
 
 type MockPaymentPageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
 async function MockPaymentContent({ searchParams }: MockPaymentPageProps) {
   const params = await searchParams;
-  const paymentId = typeof params.paymentId === "string" ? params.paymentId : "";
-  if (!paymentId) notFound();
+  const query = paymentIdQuerySchema.safeParse(params);
+  if (!query.success) notFound();
+  const paymentId = query.data.paymentId;
   const payment = await getOwnMockPayment(paymentId);
   if (payment.status === PaymentStatus.PAID) redirect(`/student/receipts/${payment.id}`);
 
@@ -23,7 +25,7 @@ async function MockPaymentContent({ searchParams }: MockPaymentPageProps) {
         <p className="mt-2 text-sm text-slate-600">Review the items attached to this payment before using the mock gateway.</p>
 
         <div className="mt-7 rounded-xl bg-slate-50 p-5">
-          <p className="text-sm text-slate-500">Amount due</p>
+          <p className="text-sm text-slate-600">Amount due</p>
           <p className="mt-1 text-3xl font-semibold">{money.format(Number(payment.amount))}</p>
         </div>
 
@@ -58,7 +60,7 @@ async function MockPaymentContent({ searchParams }: MockPaymentPageProps) {
 
 export default function MockPaymentPage(props: MockPaymentPageProps) {
   return (
-    <Suspense fallback={<main className="mx-auto max-w-3xl px-5 py-12 text-sm text-slate-500">Loading payment…</main>}>
+    <Suspense fallback={<main className="mx-auto max-w-3xl px-5 py-12 text-sm text-slate-600">Loading payment…</main>}>
       <MockPaymentContent {...props} />
     </Suspense>
   );

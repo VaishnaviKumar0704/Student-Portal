@@ -1,13 +1,17 @@
+import { withSafeApiErrors } from "@/lib/safe-api";
 import { Prisma, ReexamStatus, ResultStatus, UserRole } from "@prisma/client";
 import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { parseReexamSelection } from "@/lib/reexam-payment";
 import { buildPendingReexamPaymentData, planReexamRegistration } from "@/lib/reexam-registration";
+import { rejectCrossOriginRequest } from "@/lib/csrf";
 
 class DuplicateRegistrationError extends Error {}
 
-export async function POST(request: NextRequest) {
+async function postHandler(request: NextRequest) {
+  const csrfResponse = rejectCrossOriginRequest(request);
+  if (csrfResponse) return csrfResponse;
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Sign in to continue." }, { status: 401 });
   if (user.role !== UserRole.STUDENT || !user.student) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -75,3 +79,5 @@ export async function POST(request: NextRequest) {
     throw error;
   }
 }
+
+export const POST = withSafeApiErrors(postHandler);

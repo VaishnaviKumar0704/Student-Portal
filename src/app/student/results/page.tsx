@@ -1,6 +1,7 @@
 import { getStudentResults } from "@/lib/student-data";
 import Link from "next/link";
 import { AcademicApplicationActions } from "@/components/academic-application-actions";
+import { Suspense } from "react";
 
 type ResultsPageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -14,7 +15,7 @@ function statusLabel(status: string) {
   }
 }
 
-export default async function StudentResultsPage({ searchParams }: ResultsPageProps) {
+async function StudentResultsContent({ searchParams }: ResultsPageProps) {
   const data = await getStudentResults(await searchParams);
   const programmeValue = data.selectedProgramme;
 
@@ -73,7 +74,7 @@ export default async function StudentResultsPage({ searchParams }: ResultsPagePr
           </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[42rem] text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-600">
                 <tr>
                   <th scope="col" className="px-5 py-3">Course</th>
                   <th scope="col" className="px-5 py-3">Term</th>
@@ -88,7 +89,7 @@ export default async function StudentResultsPage({ searchParams }: ResultsPagePr
                   <tr key={result.id}>
                     <td className="px-5 py-4">
                       <p className="font-medium text-slate-900">{result.course.title}</p>
-                      <p className="mt-1 text-xs text-slate-500">{result.course.code}</p>
+                      <p className="mt-1 text-xs text-slate-600">{result.course.code}</p>
                     </td>
                     <td className="px-5 py-4 text-slate-700">{result.term.name}</td>
                     <td className="px-5 py-4 tabular-nums text-slate-700">{result.score.toFixed(2)}</td>
@@ -102,7 +103,11 @@ export default async function StudentResultsPage({ searchParams }: ResultsPagePr
           </div>
         </div>
       )}
-      <p className="mt-4 text-xs leading-5 text-slate-500">Grade point averages use the university letter grade scale, weighted by course credits.</p>
+      <p className="mt-4 text-xs leading-5 text-slate-600">Grade point averages use the university letter grade scale, weighted by course credits.</p>
     </main>
   );
+}
+
+export default function StudentResultsPage(props: ResultsPageProps) {
+  return <Suspense fallback={<main className="mx-auto max-w-6xl px-5 py-12 text-sm text-slate-600 sm:px-8">Loading your results…</main>}><StudentResultsContent {...props}/></Suspense>;
 }

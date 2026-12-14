@@ -1,3 +1,4 @@
+import { withSafeApiErrors } from "@/lib/safe-api";
 import { randomUUID } from "node:crypto";
 import { AcademicApplicationStatus, PaymentPurpose, PaymentStatus, ReexamStatus } from "@prisma/client";
 import { NextResponse } from "next/server";
@@ -11,7 +12,7 @@ function createReceiptNumber(now = new Date()) {
   return `NF-RCPT-${now.getUTCFullYear()}-${randomUUID().slice(0, 8).toUpperCase()}`;
 }
 
-export async function POST(request: Request) {
+async function postHandler(request: Request) {
   let body: unknown;
   try {
     body = await request.json();
@@ -30,11 +31,15 @@ export async function POST(request: Request) {
 
   const result = await processSignedPaymentCallback(parsed.data.token, secret, async (claims, tokenHash) =>
     prisma.$transaction(async (tx) => {
+      const payment = await tx.payment.findUnique({ where: { id: claims.paymentId }, select: { amount: true, status: true } });
+      if (!payment || payment.status !== PaymentStatus.PENDING) return false;
+      if (Math.round(Number(payment.amount) * 100) !== claims.amountCents) return "AMOUNT_MISMATCH";
       const outcome = claims.outcome === "PAID" ? PaymentStatus.PAID : PaymentStatus.FAILED;
       const paidAt = claims.outcome === "PAID" ? new Date() : undefined;
       const updated = await tx.payment.updateMany({
         where: {
           id: claims.paymentId,
+          amount: payment.amount,
           status: PaymentStatus.PENDING,
           callbackTokenHash: null,
           OR: [
@@ -64,9 +69,12 @@ export async function POST(request: Request) {
   );
 
   if (result.kind === "INVALID") return NextResponse.json({ error: "Invalid or expired payment signature." }, { status: 401 });
+  if (result.kind === "AMOUNT_MISMATCH") return NextResponse.json({ error: "Payment amount does not match the pending payment." }, { status: 409 });
   return NextResponse.json({
     outcome: result.claims.outcome,
     applied: result.kind === "APPLIED",
     replayed: result.kind === "IGNORED",
   });
 }
+
+export const POST = withSafeApiErrors(postHandler);

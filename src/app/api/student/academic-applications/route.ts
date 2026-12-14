@@ -1,10 +1,14 @@
+import { withSafeApiErrors } from "@/lib/safe-api";
 import { AcademicApplicationStatus, PaymentPurpose, PaymentStatus } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/rbac";
 import { academicApplicationInputSchema, buildAcademicApplicationPaymentData } from "@/lib/academic-applications";
+import { rejectCrossOriginRequest } from "@/lib/csrf";
 
-export async function POST(request: Request) {
+async function postHandler(request: Request) {
+  const csrfResponse = rejectCrossOriginRequest(request);
+  if (csrfResponse) return csrfResponse;
   const user = await requireRole("STUDENT");
   if (!user.student) return NextResponse.json({ error: "Student account required." }, { status: 403 });
   let body: unknown;
@@ -46,3 +50,5 @@ export async function POST(request: Request) {
     throw error;
   }
 }
+
+export const POST = withSafeApiErrors(postHandler);

@@ -27,7 +27,7 @@ describe("re-exam amount calculation", () => {
 
 describe("signed payment callbacks", () => {
   it("rejects a bad signature", () => {
-    const token = signPaymentCallback({ paymentId: "payment-one", outcome: "PAID", expiresAt: 20_000 }, secret);
+    const token = signPaymentCallback({ paymentId: "payment-one", outcome: "PAID", amountCents: 2500, expiresAt: 20_000 }, secret);
     const [payload, signature] = token.split(".");
     const tampered = `${payload}.${signature === "bad" ? "worse" : "bad"}`;
     assert.equal(verifyPaymentCallback(tampered, secret, 10_000), null);
@@ -35,7 +35,7 @@ describe("signed payment callbacks", () => {
 
   it("does not apply a replayed callback a second time", async () => {
     const now = 10_000;
-    const token = signPaymentCallback({ paymentId: "payment-one", outcome: "PAID", expiresAt: 20_000 }, secret);
+    const token = signPaymentCallback({ paymentId: "payment-one", outcome: "PAID", amountCents: 2500, expiresAt: 20_000 }, secret);
     let status = "PENDING";
     let writes = 0;
     const applyIfPending = async () => {
@@ -51,6 +51,12 @@ describe("signed payment callbacks", () => {
     assert.equal(replay.kind, "IGNORED");
     assert.equal(status, "PAID");
     assert.equal(writes, 1);
+  });
+
+  it("rejects a signed callback when its amount does not match the server payment", async () => {
+    const token = signPaymentCallback({ paymentId: "payment-one", outcome: "PAID", amountCents: 100, expiresAt: 20_000 }, secret);
+    const result = await processSignedPaymentCallback(token, secret, async () => "AMOUNT_MISMATCH", 10_000);
+    assert.equal(result.kind, "AMOUNT_MISMATCH");
   });
 });
 

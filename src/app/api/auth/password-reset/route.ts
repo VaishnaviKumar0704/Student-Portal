@@ -1,14 +1,18 @@
+import { withSafeApiErrors } from "@/lib/safe-api";
 import { UserRole } from "@prisma/client";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { checkRequestRateLimit } from "@/lib/rate-limit";
+import { checkRequestRateLimit, clientAddressForRateLimit } from "@/lib/rate-limit";
 import { GENERIC_RESET_RESPONSE, requestPasswordReset } from "@/lib/password-reset";
+import { rejectCrossOriginRequest } from "@/lib/csrf";
 
 const requestSchema = z.object({ identifier: z.string().trim().min(1).max(254) });
 
-export async function POST(request: NextRequest) {
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+async function postHandler(request: NextRequest) {
+  const csrfResponse = rejectCrossOriginRequest(request);
+  if (csrfResponse) return csrfResponse;
+  const ip = clientAddressForRateLimit(request);
   if (!checkRequestRateLimit(`password-reset:${ip}`).allowed) return NextResponse.json({ message: GENERIC_RESET_RESPONSE });
   let body: unknown;
   try { body = await request.json(); } catch { return NextResponse.json({ message: GENERIC_RESET_RESPONSE }); }
@@ -37,3 +41,5 @@ export async function POST(request: NextRequest) {
   }, request.url);
   return NextResponse.json({ message });
 }
+
+export const POST = withSafeApiErrors(postHandler);

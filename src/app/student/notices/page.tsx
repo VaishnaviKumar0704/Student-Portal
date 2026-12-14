@@ -19,7 +19,7 @@ export default async function StudentNoticesPage() {
             <li key={notice.id} className="rounded-xl border border-slate-200 bg-white p-6">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="text-lg font-semibold">{notice.title}</h2>
-                <time className="text-sm text-slate-500" dateTime={notice.publishedAt.toISOString()}>{formatDate(notice.publishedAt)}</time>
+                <time className="text-sm text-slate-600" dateTime={notice.publishedAt.toISOString()}>{formatDate(notice.publishedAt)}</time>
               </div>
               <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-700">{notice.body}</p>
             </li>

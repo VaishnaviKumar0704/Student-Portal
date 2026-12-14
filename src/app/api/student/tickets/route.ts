@@ -1,8 +1,10 @@
+import { withSafeApiErrors } from "@/lib/safe-api";
 import { TicketCategory, UserRole } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { rejectCrossOriginRequest } from "@/lib/csrf";
 
 const createTicketSchema = z.object({
   subject: z.string().trim().min(3).max(120),
@@ -10,7 +12,9 @@ const createTicketSchema = z.object({
   message: z.string().trim().min(10).max(5000),
 });
 
-export async function POST(request: Request) {
+async function postHandler(request: Request) {
+  const csrfResponse = rejectCrossOriginRequest(request);
+  if (csrfResponse) return csrfResponse;
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Sign in to continue." }, { status: 401 });
   if (user.role !== UserRole.STUDENT || !user.student) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -32,3 +36,5 @@ export async function POST(request: Request) {
   });
   return NextResponse.json({ id: ticket.id }, { status: 201 });
 }
+
+export const POST = withSafeApiErrors(postHandler);

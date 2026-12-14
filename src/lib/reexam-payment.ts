@@ -11,6 +11,7 @@ const claimsSchema = z.object({
   version: z.literal(1),
   paymentId: z.string().min(1).max(64),
   outcome: z.enum(["PAID", "FAILED"]),
+  amountCents: z.number().int().positive().max(100_000_000),
   expiresAt: z.number().int().positive(),
   nonce: z.string().uuid(),
 });
@@ -60,13 +61,14 @@ export function verifyPaymentCallback(token: string, secret: string, now = Date.
 export async function processSignedPaymentCallback(
   token: string,
   secret: string,
-  updateIfPending: (claims: PaymentCallbackClaims, tokenHash: string) => Promise<boolean>,
+  updateIfPending: (claims: PaymentCallbackClaims, tokenHash: string) => Promise<boolean | "AMOUNT_MISMATCH">,
   now = Date.now(),
 ) {
   const claims = verifyPaymentCallback(token, secret, now);
   if (!claims) return { kind: "INVALID" as const };
 
   const applied = await updateIfPending(claims, createHash("sha256").update(token).digest("hex"));
+  if (applied === "AMOUNT_MISMATCH") return { kind: "AMOUNT_MISMATCH" as const, claims };
   return { kind: applied ? "APPLIED" as const : "IGNORED" as const, claims };
 }
 

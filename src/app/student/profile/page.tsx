@@ -18,12 +18,12 @@ export default async function StudentProfilePage() {
       <dl className="mt-8 divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white px-6">
         {details.map(([label, getValue]) => (
           <div key={label} className="grid gap-1 py-4 sm:grid-cols-[12rem_1fr] sm:gap-6">
-            <dt className="text-sm text-slate-500">{label}</dt>
+            <dt className="text-sm text-slate-600">{label}</dt>
             <dd className="text-sm font-medium text-slate-900">{getValue(student)}</dd>
           </div>
         ))}
         <div className="grid gap-1 py-4 sm:grid-cols-[12rem_1fr] sm:gap-6">
-          <dt className="text-sm text-slate-500">Current term</dt>
+          <dt className="text-sm text-slate-600">Current term</dt>
           <dd className="text-sm font-medium text-slate-900">{currentTerm}</dd>
         </div>
       </dl>

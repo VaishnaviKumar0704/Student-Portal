@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/rbac";
 import { buildStudentResultsWhere, isOwnProgrammeFilter } from "@/lib/student-queries";
+import { studentResultsQuerySchema } from "@/lib/input-validation";
 
 async function getSessionStudent() {
   const user = await requireRole("STUDENT");
@@ -110,12 +111,14 @@ function calculateGpa(results: { grade: string; status: ResultStatus; course: { 
 
 export async function getStudentResults(searchParams: Record<string, string | string[] | undefined>) {
   const student = await getSessionStudent();
+  const validatedSearchParams = studentResultsQuerySchema.safeParse(searchParams);
+  const safeSearchParams = validatedSearchParams.success ? validatedSearchParams.data : { term: "invalid", programme: undefined };
   const terms = await prisma.term.findMany({
     where: { programmeId: student.programmeId },
     orderBy: { sequence: "asc" },
     select: { id: true, name: true, sequence: true },
   });
-  const termFilter = typeof searchParams.term === "string" ? searchParams.term : undefined;
+  const termFilter = safeSearchParams.term;
   const requestedSequence = termFilter && /^\d+$/.test(termFilter) ? Number(termFilter) : undefined;
   const selectedTerm = termFilter === "all"
     ? undefined
@@ -123,7 +126,7 @@ export async function getStudentResults(searchParams: Record<string, string | st
       ? terms.at(-1)
       : terms.find((term) => term.sequence === requestedSequence);
   const termFilterIsInvalid = termFilter !== undefined && termFilter !== "all" && !selectedTerm;
-  const programmeFilter = typeof searchParams.programme === "string" ? searchParams.programme : undefined;
+  const programmeFilter = safeSearchParams.programme;
   const programmeFilterIsAllowed = isOwnProgrammeFilter(programmeFilter, student.programmeId);
 
   const allResults = programmeFilterIsAllowed

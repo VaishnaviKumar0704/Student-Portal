@@ -1,8 +1,18 @@
+import { z } from "zod";
+
 type AttemptWindow = { count: number; resetAt: number };
 
 const attempts = new Map<string, AttemptWindow>();
 const WINDOW_MS = 15 * 60 * 1000;
 const MAX_ATTEMPTS = 5;
+const clientAddressSchema = z.string().max(64).regex(/^[0-9a-fA-F:.]+$/);
+
+export function clientAddressForRateLimit(request: Request) {
+  const forwarded = request.headers.get("x-forwarded-for");
+  const candidate = forwarded?.split(",").at(-1)?.trim() ?? "unknown";
+  const parsed = clientAddressSchema.safeParse(candidate);
+  return parsed.success ? parsed.data : "unknown";
+}
 
 export function checkRequestRateLimit(key: string, now = Date.now()) {
   const current = attempts.get(key);

@@ -21,9 +21,9 @@ export default async function StudentTicketsPage() {
             <li key={ticket.id}>
               <Link href={`/student/tickets/${ticket.id}`} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5 hover:border-indigo-200">
                 <div>
-                  <p className="text-xs font-medium text-slate-500">{ticket.reference} · {ticket.category.toLowerCase()}</p>
+                  <p className="text-xs font-medium text-slate-600">{ticket.reference} · {ticket.category.toLowerCase()}</p>
                   <h2 className="mt-1 font-semibold">{ticket.subject}</h2>
-                  <p className="mt-1 text-xs text-slate-500">Updated {new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(ticket.updatedAt)}</p>
+                  <p className="mt-1 text-xs text-slate-600">Updated {new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(ticket.updatedAt)}</p>
                 </div>
                 <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">{ticket.status.replaceAll("_", " ")}</span>
               </Link>

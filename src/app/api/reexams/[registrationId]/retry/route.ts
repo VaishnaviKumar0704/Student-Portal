@@ -1,18 +1,25 @@
+import { withSafeApiErrors } from "@/lib/safe-api";
 import { ReexamStatus, ResultStatus, UserRole } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { canRetryReexamPayment, buildPendingReexamPaymentData, type ReexamRegistrationState } from "@/lib/reexam-registration";
+import { rejectCrossOriginRequest } from "@/lib/csrf";
+import { routeIdSchema } from "@/lib/input-validation";
 
 type RetryRouteContext = { params: Promise<{ registrationId: string }> };
 
-export async function POST(request: Request, context: RetryRouteContext) {
-  void request;
+async function postHandler(request: Request, context: RetryRouteContext) {
+  const csrfResponse = rejectCrossOriginRequest(request);
+  if (csrfResponse) return csrfResponse;
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Sign in to continue." }, { status: 401 });
   if (user.role !== UserRole.STUDENT || !user.student) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const studentId = user.student.id;
-  const { registrationId } = await context.params;
+  const rawParams = await context.params;
+  const parsedId = routeIdSchema.safeParse(rawParams.registrationId);
+  if (!parsedId.success) return NextResponse.json({ error: "This failed registration is not available to retry." }, { status: 409 });
+  const registrationId = parsedId.data;
 
   const registration = await prisma.reexamRegistration.findFirst({
     where: { id: registrationId, studentId },
@@ -37,3 +44,5 @@ export async function POST(request: Request, context: RetryRouteContext) {
   if (!payment) return NextResponse.json({ error: "This registration already has a pending payment." }, { status: 409 });
   return NextResponse.json({ redirectTo: `/pay/mock?paymentId=${encodeURIComponent(payment.id)}` });
 }
+
+export const POST = withSafeApiErrors(postHandler);

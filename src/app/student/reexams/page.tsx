@@ -54,7 +54,7 @@ export default async function StudentReexamPage() {
                         <span className="text-sm font-semibold text-red-700">{result.grade} · {result.score.toFixed(2)} marks</span>
                       </div>
                       <p className="mt-1 text-sm text-slate-600">{result.course.code} · {result.term.name}</p>
-                      <p className="mt-2 text-xs font-medium text-slate-500">Status: {reexamRegistrationLabel(registrationStatus)}</p>
+                      <p className="mt-2 text-xs font-medium text-slate-600">Status: {reexamRegistrationLabel(registrationStatus)}</p>
                       {existingRegistration && registrationStatus && canRetryReexamPayment(registrationStatus) && (
                         <RetryReexamPaymentButton registrationId={existingRegistration.id} />
                       )}

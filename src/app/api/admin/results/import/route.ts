@@ -6,10 +6,12 @@ import { publishResultRows } from "@/lib/result-publishing";
 import { MAX_RESULTS_CSV_BYTES, validateResultCsvText } from "@/lib/results-csv";
 
 const fileSchema = z.instanceof(File).refine((file) => file.size > 0 && file.size <= MAX_RESULTS_CSV_BYTES, "Choose a CSV file no larger than 1 MB.");
+const contentLengthSchema = z.string().regex(/^\d+$/).transform(Number);
 
 export const POST = withAdminRoute(async (admin, request: Request) => {
-  const contentLength = Number(request.headers.get("content-length") ?? 0);
-  if (contentLength > MAX_RESULTS_CSV_BYTES + 64_000) return NextResponse.json({ error: "CSV file must be no larger than 1 MB." }, { status: 413 });
+  const contentLength = contentLengthSchema.safeParse(request.headers.get("content-length"));
+  if (!contentLength.success) return NextResponse.json({ error: "A valid upload size is required." }, { status: 411 });
+  if (contentLength.data > MAX_RESULTS_CSV_BYTES + 64_000) return NextResponse.json({ error: "CSV file must be no larger than 1 MB." }, { status: 413 });
   let formData: FormData;
   try { formData = await request.formData(); } catch { return NextResponse.json({ error: "Upload a CSV file." }, { status: 400 }); }
   const file = fileSchema.safeParse(formData.get("file"));

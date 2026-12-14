@@ -23,7 +23,7 @@ async function LoginContent() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<main className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-500">Loading sign-in…</main>}>
+    <Suspense fallback={<main className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-600">Loading sign-in…</main>}>
       <LoginContent />
     </Suspense>
   );

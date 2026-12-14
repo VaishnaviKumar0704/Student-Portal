@@ -35,7 +35,7 @@ async function StudentShell({ children }: { children: ReactNode }) {
 }
 
 function StudentLoading() {
-  return <div className="mx-auto max-w-6xl px-5 py-12 text-sm text-slate-500 sm:px-8">Loading your student portal…</div>;
+  return <div className="mx-auto max-w-6xl px-5 py-12 text-sm text-slate-600 sm:px-8">Loading your student portal…</div>;
 }
 
 export default function StudentLayout({ children }: { children: ReactNode }) {

@@ -3,12 +3,15 @@ import { notFound } from "next/navigation";
 import { TicketStatus } from "@prisma/client";
 import { TicketReplyForm } from "@/components/ticket-reply-form";
 import { getMyTicket } from "@/lib/student-tickets";
+import { routeIdSchema } from "@/lib/input-validation";
 
 type StudentTicketPageProps = { params: Promise<{ ticketId: string }> };
 
 export default async function StudentTicketPage({ params }: StudentTicketPageProps) {
-  const { ticketId } = await params;
-  if (!ticketId) notFound();
+  const rawParams = await params;
+  const parsedParams = routeIdSchema.safeParse(rawParams.ticketId);
+  if (!parsedParams.success) notFound();
+  const ticketId = parsedParams.data;
   const ticket = await getMyTicket(ticketId);
   const replies = [
     { id: `initial-${ticket.id}`, message: ticket.description, createdAt: ticket.createdAt, role: "STUDENT" },
@@ -28,7 +31,7 @@ export default async function StudentTicketPage({ params }: StudentTicketPagePro
       <section aria-label="Ticket conversation" className="mt-8 space-y-4">
         {replies.map((reply) => (
           <article key={reply.id} className="rounded-xl border border-slate-200 bg-white p-5">
-            <div className="flex flex-wrap justify-between gap-2 text-xs text-slate-500">
+            <div className="flex flex-wrap justify-between gap-2 text-xs text-slate-600">
               <span>{reply.role === "ADMIN" ? "Student services" : "You"}</span>
               <time dateTime={reply.createdAt.toISOString()}>{new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(reply.createdAt)}</time>
             </div>

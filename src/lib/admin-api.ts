@@ -1,10 +1,18 @@
-import { createRoleHandler } from "@/lib/authorization";
-import type { AuthPrincipal } from "@/lib/authorization";
 import { getCurrentUser } from "@/lib/auth";
+import { requireRole } from "@/lib/rbac";
 
 export function withAdminRoute<Args extends unknown[], Result>(
   handler: (user: { id: string; role: "ADMIN" }, ...args: Args) => Promise<Result> | Result,
 ) {
-  const checkedHandler = (user: AuthPrincipal, ...args: Args) => handler({ id: user.id, role: "ADMIN" }, ...args);
-  return createRoleHandler("ADMIN", getCurrentUser, checkedHandler);
+  return async (...args: Args): Promise<Result | Response> => {
+    let user: Awaited<ReturnType<typeof getCurrentUser>>;
+    try {
+      user = await requireRole("ADMIN");
+    } catch {
+      // API callers need JSON status codes rather than the page redirect/forbidden response.
+      const currentUser = await getCurrentUser();
+      return Response.json({ error: currentUser ? "Forbidden" : "Unauthorized" }, { status: currentUser ? 403 : 401 });
+    }
+    return handler({ id: user.id, role: "ADMIN" }, ...args);
+  };
 }

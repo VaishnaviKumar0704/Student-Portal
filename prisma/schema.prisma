@@ -1,0 +1,226 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  STUDENT
+  ADMIN
+}
+
+enum ResultStatus {
+  PASS
+  FAIL
+  INCOMPLETE
+}
+
+enum ReexamStatus {
+  REGISTERED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+enum PaymentPurpose {
+  REEXAM
+  OTHER
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum TicketPriority {
+  LOW
+  NORMAL
+  HIGH
+}
+
+model User {
+  id            String        @id @default(cuid())
+  email         String        @unique
+  passwordHash  String
+  role          UserRole      @default(STUDENT)
+  isActive      Boolean       @default(true)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  student       Student?
+  sessions      Session[]
+  notices       Notice[]      @relation("NoticeAuthor")
+  ticketReplies TicketReply[]
+}
+
+model Student {
+  id                  String               @id @default(cuid())
+  userId              String               @unique
+  studentNumber       String               @unique
+  firstName           String
+  lastName            String
+  admissionYear       Int
+  programmeId         String
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  user                User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  programme           Programme            @relation(fields: [programmeId], references: [id], onDelete: Restrict)
+  results             Result[]
+  reexamRegistrations ReexamRegistration[]
+  payments            Payment[]
+  tickets             Ticket[]
+
+  @@index([programmeId])
+}
+
+model Programme {
+  id        String    @id @default(cuid())
+  code      String    @unique
+  name      String
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  students  Student[]
+  terms     Term[]
+  courses   Course[]
+}
+
+model Term {
+  id                  String               @id @default(cuid())
+  programmeId         String
+  sequence            Int
+  name                String
+  startsAt            DateTime?
+  endsAt              DateTime?
+  programme           Programme            @relation(fields: [programmeId], references: [id], onDelete: Cascade)
+  results             Result[]
+  reexamRegistrations ReexamRegistration[]
+
+  @@unique([programmeId, sequence])
+}
+
+model Course {
+  id                  String               @id @default(cuid())
+  programmeId         String
+  code                String               @unique
+  title               String
+  credits             Int                  @default(3)
+  programme           Programme            @relation(fields: [programmeId], references: [id], onDelete: Cascade)
+  results             Result[]
+  reexamRegistrations ReexamRegistration[]
+}
+
+model Result {
+  id                  String               @id @default(cuid())
+  studentId           String
+  courseId            String
+  termId              String
+  score               Decimal              @db.Decimal(5, 2)
+  grade               String
+  status              ResultStatus
+  publishedAt         DateTime?
+  createdAt           DateTime             @default(now())
+  student             Student              @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  course              Course               @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  term                Term                 @relation(fields: [termId], references: [id], onDelete: Restrict)
+  reexamRegistrations ReexamRegistration[]
+
+  @@unique([studentId, courseId, termId])
+  @@index([studentId, termId])
+}
+
+model ReexamRegistration {
+  id           String       @id @default(cuid())
+  studentId    String
+  courseId     String
+  termId       String
+  resultId     String?
+  status       ReexamStatus @default(REGISTERED)
+  registeredAt DateTime     @default(now())
+  student      Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  course       Course       @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  term         Term         @relation(fields: [termId], references: [id], onDelete: Restrict)
+  result       Result?      @relation(fields: [resultId], references: [id], onDelete: SetNull)
+  payments     Payment[]
+
+  @@unique([studentId, courseId, termId])
+}
+
+model Payment {
+  id                   String              @id @default(cuid())
+  studentId            String
+  reexamRegistrationId String?
+  purpose              PaymentPurpose      @default(OTHER)
+  amount               Decimal             @db.Decimal(10, 2)
+  currency             String              @default("USD")
+  status               PaymentStatus       @default(PENDING)
+  providerReference    String?             @unique
+  callbackTokenHash    String?
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+  student              Student             @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  reexamRegistration   ReexamRegistration? @relation(fields: [reexamRegistrationId], references: [id], onDelete: SetNull)
+
+  @@index([studentId, status])
+}
+
+model Notice {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  title       String
+  body        String
+  publishedAt DateTime  @default(now())
+  expiresAt   DateTime?
+  authorId    String?
+  createdAt   DateTime  @default(now())
+  author      User?     @relation("NoticeAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([publishedAt])
+}
+
+model Ticket {
+  id          String         @id @default(cuid())
+  reference   String         @unique
+  studentId   String
+  subject     String
+  description String
+  status      TicketStatus   @default(OPEN)
+  priority    TicketPriority @default(NORMAL)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  student     Student        @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  replies     TicketReply[]
+
+  @@index([studentId, status])
+}
+
+model TicketReply {
+  id        String   @id @default(cuid())
+  ticketId  String
+  authorId  String
+  message   String
+  createdAt DateTime @default(now())
+  ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([ticketId, createdAt])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}

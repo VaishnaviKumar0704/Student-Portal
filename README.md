@@ -13,7 +13,7 @@ These are fictional demo accounts:
 - **Admin:** `admin@northfield.edu` / `NorthfieldAdmin2026!`
 - **Student:** `NF-001` / `NorthfieldStudent2026!`
 - All 40 students (`NF-001` to `NF-040`) share the student demo password above.
-- `NF-001` has failed courses for testing re-exam registration.
+- `NF-001`, `NF-002`, and `NF-003` have failed courses for testing re-exam registration.
 
 ## 3. Features
 
@@ -64,6 +64,16 @@ npm run dev
 For Vercel, configure `DATABASE_URL` with Neon's **pooled** connection string for application traffic, and configure `MOCK_PAYMENT_SECRET` as a server-side secret. Run migrations separately with the direct connection string before deploying. This project currently reads a single `DATABASE_URL`, so use the direct connection for the migration command and the pooled connection for the deployed app.
 
 The production build command runs `prisma generate` before `next build`.
+
+## Resetting the demo
+
+To clear re-exam registrations, payments, academic applications, and tickets for the 40 demo students and restore their seeded failed-course state, run:
+
+```bash
+npm run demo:reset -- --confirm
+```
+
+The script refuses to run without the explicit `--confirm` flag and prints only the target database host before resetting. It restores the two Term 1 failed courses for `NF-001`, `NF-002`, and `NF-003`.
 
 ## 6. Security summary
 

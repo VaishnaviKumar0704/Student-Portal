@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
     "db:generate": "prisma generate",
-    "db:seed": "prisma db seed"
+    "db:seed": "prisma db seed",
+    "demo:reset": "tsx prisma/demo-reset.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
